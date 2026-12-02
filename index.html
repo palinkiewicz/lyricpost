@@ -28,7 +28,16 @@
                     <h1>LyricPost</h1>
                 </header>
                 <form>
-                    <input class="surface" type="text" id="song-name" placeholder="Song name and author here">
+                    <div class="search-input-wrapper surface">
+                        <input type="text" id="song-name" placeholder="Song name and author here">
+                        <div class="country-select" id="country-select">
+                            <button type="button" class="country-select-trigger" aria-haspopup="listbox" aria-expanded="false" title="Store country">
+                                <span class="country-select-code">US</span>
+                                <span class="material-symbols-outlined country-select-arrow">expand_more</span>
+                            </button>
+                            <div class="country-select-dropdown hidden" role="listbox"></div>
+                        </div>
+                    </div>
                     <button class="primary" id="search">
                         <span class="material-symbols-outlined">music_note</span>
                         Find that song!

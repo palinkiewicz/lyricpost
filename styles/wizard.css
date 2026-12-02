@@ -115,13 +115,106 @@
     width: 100%;
 }
 
-.search-form form>input {
-    padding: 1rem;
-    border: none;
+.search-input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
     border-radius: 0.5rem;
-    outline: none;
     width: 80%;
     max-width: 25rem;
+}
+
+.search-input-wrapper > input {
+    flex: 1;
+    min-width: 0;
+    padding: 1rem 0.5rem 1rem 1rem;
+    border: none;
+    border-radius: 0.5rem 0 0 0.5rem;
+    background: transparent;
+    color: inherit;
+    outline: none;
+    font-size: inherit;
+}
+
+.country-select {
+    position: relative;
+    flex-shrink: 0;
+    margin-right: 0.45rem;
+}
+
+.country-select-trigger {
+    display: flex;
+    align-items: center;
+    gap: 0.15rem;
+    padding: 0.35rem 0.4rem 0.35rem 0.55rem;
+    border-radius: 0.375rem;
+    background-color: transparent;
+    color: var(--surface-text-color);
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    opacity: 0.85;
+    transition: background-color 150ms var(--cubic-ease-out), opacity 150ms var(--cubic-ease-out);
+}
+
+.country-select-trigger:hover,
+.country-select.open .country-select-trigger {
+    background-color: var(--surface-light-color);
+    opacity: 1;
+}
+
+.country-select-arrow {
+    font-size: 1.1rem;
+    transition: transform 200ms var(--cubic-ease-out);
+}
+
+.country-select.open .country-select-arrow {
+    transform: rotate(180deg);
+}
+
+.country-select-dropdown {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    right: -0.45rem;
+    width: 16rem;
+    max-height: 14rem;
+    overflow-y: auto;
+    padding: 0.35rem;
+    border-radius: 0.5rem;
+    background-color: var(--background-color);
+    border: 1px solid var(--surface-color);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    z-index: 20;
+    transform-origin: top right;
+    transition: opacity 150ms var(--cubic-ease-out), transform 150ms var(--cubic-ease-out);
+}
+
+.country-select-dropdown.hidden {
+    opacity: 0;
+    transform: scale(0.95) translateY(-0.25rem);
+    pointer-events: none;
+}
+
+.country-select-option {
+    padding: 0.45rem 0.65rem;
+    border-radius: 0.375rem;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--background-text-color);
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: background-color 120ms var(--cubic-ease-out);
+}
+
+.country-select-option:hover {
+    background-color: var(--surface-light-color);
+}
+
+.country-select-option.selected {
+    background-color: var(--surface-color);
+    font-weight: 700;
 }
 
 .search-form form > button {

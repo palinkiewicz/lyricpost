@@ -23,7 +23,94 @@ class SearchController {
         /** @type {Element | null} */
         this.songSelection = document.querySelector('.song-selection');
 
+        /** @type {Element | null} */
+        this.countrySelect = document.querySelector('#country-select');
+        /** @type {HTMLButtonElement | null} */
+        this.countryTrigger = document.querySelector('.country-select-trigger');
+        /** @type {Element | null} */
+        this.countryCodeEl = document.querySelector('.country-select-code');
+        /** @type {Element | null} */
+        this.countryDropdown = document.querySelector('.country-select-dropdown');
+
+        this.initCountrySelect();
         this.registerListeners();
+    }
+
+    initCountrySelect() {
+        if (!this.countrySelect || !this.countryTrigger || !this.countryCodeEl || !this.countryDropdown) {
+            return;
+        }
+
+        const currentCode = this.fetcher.getCountryCode();
+        this.countryCodeEl.textContent = currentCode;
+
+        COUNTRIES.forEach(([code, name]) => {
+            const option = document.createElement('div');
+            option.classList.add('country-select-option');
+            if (code === currentCode) {
+                option.classList.add('selected');
+            }
+            option.setAttribute('role', 'option');
+            option.dataset.code = code;
+            option.textContent = `${code} - ${name}`;
+
+            option.addEventListener('click', () => {
+                this.fetcher.setCountryCode(code);
+                this.updateCountryUI(code);
+                this.closeCountryDropdown();
+            });
+
+            this.countryDropdown.append(option);
+        });
+
+        this.fetcher.onCountryDetected = (code) => {
+            this.updateCountryUI(code);
+        };
+    }
+
+    /**
+     * Updates the displayed country code and selected dropdown option.
+     *
+     * @param {string} code
+     */
+    updateCountryUI(code) {
+        if (this.countryCodeEl) {
+            this.countryCodeEl.textContent = code;
+        }
+        if (this.countryDropdown) {
+            this.countryDropdown
+                .querySelectorAll('.country-select-option')
+                .forEach((option) => {
+                    option.classList.toggle('selected', option.dataset.code === code);
+                });
+        }
+    }
+
+    toggleCountryDropdown() {
+        if (!this.countrySelect || !this.countryDropdown || !this.countryTrigger) {
+            return;
+        }
+        const isOpen = !this.countryDropdown.classList.contains('hidden');
+        if (isOpen) {
+            this.closeCountryDropdown();
+        } else {
+            this.countryDropdown.classList.remove('hidden');
+            this.countrySelect.classList.add('open');
+            this.countryTrigger.setAttribute('aria-expanded', 'true');
+            const selected = this.countryDropdown.querySelector('.country-select-option.selected');
+            if (selected) {
+                selected.scrollIntoView({ block: 'nearest' });
+            }
+        }
+    }
+
+    closeCountryDropdown() {
+        if (!this.countrySelect || !this.countryDropdown || !this.countryTrigger) {
+            return;
+        }
+        this.countryDropdown.classList.add('hidden');
+        this.countrySelect.classList.remove('open');
+        this.countryTrigger.setAttribute('aria-expanded', 'false');
     }
 
     registerListeners() {
@@ -34,6 +121,24 @@ class SearchController {
             });
         }
 
+        if (this.countryTrigger) {
+            this.countryTrigger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.toggleCountryDropdown();
+            });
+        }
+
+        document.addEventListener('click', (e) => {
+            if (this.countrySelect && !this.countrySelect.contains(e.target)) {
+                this.closeCountryDropdown();
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                this.closeCountryDropdown();
+            }
+        });
     }
 
     /**

@@ -1,27 +1,24 @@
 class DataFetcher {
     constructor() {
-        /** @type {Promise<string> | null} */
-        this.countryPromise = null;
+        /** @type {string | null} */
+        this.country = localStorage.getItem(COUNTRY_STORAGE_KEY) || null;
+        /** @type {((code: string) => void) | null} */
+        this.onCountryDetected = null;
+
+        if (!this.country) {
+            this.detectCountryOnVisit();
+        }
     }
 
     /**
-     * Resolves the user's 2-letter ISO country code, cached for the session
-     * to minimize external requests. Falls back to browser locale or 'us'.
+     * Fetches the user's country on site visit when nothing is stored in
+     * localStorage yet. Saves to localStorage only if api.country.is succeeds;
+     * otherwise leaves localStorage empty and falls back to US.
      *
-     * @returns {Promise<string>}
+     * @private
      */
-    getCountryCode() {
-        if (this.countryPromise) {
-            return this.countryPromise;
-        }
-
-        const cached = sessionStorage.getItem('lyricpost-country');
-        if (cached) {
-            this.countryPromise = Promise.resolve(cached);
-            return this.countryPromise;
-        }
-
-        this.countryPromise = fetch('https://api.country.is/')
+    detectCountryOnVisit() {
+        fetch('https://api.country.is/')
             .then((response) => {
                 if (!response.ok) {
                     throw new Error(`Country lookup failed: ${response.status}`);
@@ -29,33 +26,43 @@ class DataFetcher {
                 return response.json();
             })
             .then((data) => {
-                const code = data?.country?.toLowerCase();
-                if (!code || !/^[a-z]{2}$/.test(code)) {
-                    throw new Error('Invalid country code in response');
+                const code = data?.country?.toUpperCase();
+                if (!code || !/^[A-Z]{2}$/.test(code)) {
+                    return;
                 }
-                sessionStorage.setItem('lyricpost-country', code);
-                return code;
+                // Respect a manual selection made while the request was in flight.
+                if (localStorage.getItem(COUNTRY_STORAGE_KEY)) {
+                    return;
+                }
+                this.country = code;
+                localStorage.setItem(COUNTRY_STORAGE_KEY, code);
+                if (this.onCountryDetected) {
+                    this.onCountryDetected(code);
+                }
             })
-            .catch(() => this.getBrowserCountryCode());
-
-        return this.countryPromise;
+            .catch(() => {
+                // Blocked (e.g. by adblock) or offline; keep US default in memory only.
+            });
     }
 
     /**
-     * Extracts a 2-letter country code from the browser's locale, or 'us'.
+     * Returns the active 2-letter uppercase country code for display.
      *
      * @returns {string}
      */
-    getBrowserCountryCode() {
-        try {
-            const locale = new Intl.Locale(navigator.language);
-            if (locale.region) {
-                return locale.region.toLowerCase();
-            }
-        } catch {
-            // Ignore malformed navigator.language
-        }
-        return 'us';
+    getCountryCode() {
+        return (localStorage.getItem(COUNTRY_STORAGE_KEY) || this.country || 'US').toUpperCase();
+    }
+
+    /**
+     * Saves a user-selected 2-letter country code to localStorage.
+     *
+     * @param {string} code
+     */
+    setCountryCode(code) {
+        const normalized = code.toUpperCase();
+        this.country = normalized;
+        localStorage.setItem(COUNTRY_STORAGE_KEY, normalized);
     }
 
     /**
@@ -110,8 +117,8 @@ class DataFetcher {
      * @param {number} limit
      * @returns {Promise<Song[]>} an array of Song objects
      */
-    async getSongInfos(name, limit = 6) {
-        const country = await this.getCountryCode();
+    async getSongInfos(name, limit = 12) {
+        const country = this.getCountryCode().toLowerCase();
         const searchUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(name)}&country=${encodeURIComponent(country)}&entity=song&limit=${limit}`;
 
         const result = await this.fetchJsonp(searchUrl);
