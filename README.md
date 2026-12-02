@@ -5,13 +5,12 @@
 ## Introduction
 
 LyricPost is a web application that allows users to generate Spotify-like lyrics images.
-By entering the name of a song, users can fetch songs from [Last.fm](https://www.last.fm/), select one, and then fetch the corresponding lyrics from [lrclib](https://lrclib.net/docs).
+By entering the name of a song, users can fetch songs from the [iTunes Search API](https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/iTuneSearchAPI/index.html), select one, and then fetch the corresponding lyrics from [lrclib](https://lrclib.net/docs).
 Users can then select lines from the lyrics and generate a stylish image with customizable colors and other settings.
 
 ## Features
 
-- Finding a song using [Last.fm](https://www.last.fm/)
-- Fetching album cover from [CoverArtArchive](https://coverartarchive.org/)
+- Finding a song and album cover using the [iTunes Search API](https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/iTuneSearchAPI/index.html)
 - Fetching the lyrics from [lrclib](https://lrclib.net/docs)
 - Generating a share-ready lyrics image with selected lyrics
 - Customizing colors and other elements of the generated image
@@ -38,5 +37,5 @@ It's that easy!
 
 ## Disclaimer
 
-This project is not affiliated with or endorsed by Spotify.
-The Spotify logo is used in compliance with Spotify's branding guidelines and is fetched from an outside source.
+This project is not affiliated with or endorsed by Spotify or Apple / Apple Music.
+The Spotify and Apple Music logos are fetched from an outside source.

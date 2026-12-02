@@ -1,46 +1,125 @@
 class DataFetcher {
     constructor() {
+        /** @type {Promise<string> | null} */
+        this.countryPromise = null;
     }
 
     /**
-     * Searches for songs on Last.fm
+     * Resolves the user's 2-letter ISO country code, cached for the session
+     * to minimize external requests. Falls back to browser locale or 'us'.
+     *
+     * @returns {Promise<string>}
+     */
+    getCountryCode() {
+        if (this.countryPromise) {
+            return this.countryPromise;
+        }
+
+        const cached = sessionStorage.getItem('lyricpost-country');
+        if (cached) {
+            this.countryPromise = Promise.resolve(cached);
+            return this.countryPromise;
+        }
+
+        this.countryPromise = fetch('https://api.country.is/')
+            .then((response) => {
+                if (!response.ok) {
+                    throw new Error(`Country lookup failed: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then((data) => {
+                const code = data?.country?.toLowerCase();
+                if (!code || !/^[a-z]{2}$/.test(code)) {
+                    throw new Error('Invalid country code in response');
+                }
+                sessionStorage.setItem('lyricpost-country', code);
+                return code;
+            })
+            .catch(() => this.getBrowserCountryCode());
+
+        return this.countryPromise;
+    }
+
+    /**
+     * Extracts a 2-letter country code from the browser's locale, or 'us'.
+     *
+     * @returns {string}
+     */
+    getBrowserCountryCode() {
+        try {
+            const locale = new Intl.Locale(navigator.language);
+            if (locale.region) {
+                return locale.region.toLowerCase();
+            }
+        } catch {
+            // Ignore malformed navigator.language
+        }
+        return 'us';
+    }
+
+    /**
+     * Fetches JSONP data via a temporary script tag (iTunes Search API
+     * does not send CORS headers for browser fetch()).
      *
      * @private
+     * @param {string} url
+     * @returns {Promise<object>}
+     */
+    fetchJsonp(url) {
+        return new Promise((resolve, reject) => {
+            const callbackName = `__itunesJsonp_${Date.now()}_${Math.random()
+                .toString(36)
+                .slice(2)}`;
+            const script = document.createElement('script');
+            let timeoutId = null;
+
+            const cleanup = () => {
+                if (timeoutId !== null) {
+                    clearTimeout(timeoutId);
+                }
+                delete window[callbackName];
+                script.remove();
+            };
+
+            window[callbackName] = (data) => {
+                cleanup();
+                resolve(data);
+            };
+
+            script.onerror = () => {
+                cleanup();
+                reject(new Error('Failed to load iTunes search results'));
+            };
+
+            timeoutId = setTimeout(() => {
+                cleanup();
+                reject(new Error('iTunes search request timed out'));
+            }, 15000);
+
+            const separator = url.includes('?') ? '&' : '?';
+            script.src = `${url}${separator}callback=${callbackName}`;
+            document.head.appendChild(script);
+        });
+    }
+
+    /**
+     * Searches for songs on the iTunes Search API
+     *
      * @param {string} name
      * @param {number} limit
-     * @returns {Song[]} an array of Song objects
+     * @returns {Promise<Song[]>} an array of Song objects
      */
-    async getSongInfos(name, limit = 1) {
-        const query = name;
+    async getSongInfos(name, limit = 6) {
+        const country = await this.getCountryCode();
+        const searchUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(name)}&country=${encodeURIComponent(country)}&entity=song&limit=${limit}`;
 
-        const apiKey = 'b362b9a7f5f0c5a7f749d568b68bc32a';
-        const searchUrl = `https://ws.audioscrobbler.com/2.0/?method=track.search&track=${encodeURIComponent(query)}&api_key=${apiKey}&format=json&limit=${limit}`;
+        const result = await this.fetchJsonp(searchUrl);
+        const tracks = result?.results || [];
 
-        const response = await fetch(searchUrl);
-
-        const result = await response.json();
-        const tracks = result?.results?.trackmatches?.track || [];
-
-        const songs = await Promise.all(tracks.map(async (searchTrack) => {
-            try {
-                const infoUrl = `https://ws.audioscrobbler.com/2.0/?method=track.getInfo&api_key=${apiKey}&artist=${encodeURIComponent(searchTrack.artist)}&track=${encodeURIComponent(searchTrack.name)}&format=json`;
-                const infoResponse = await fetch(infoUrl, {
-                    headers: {
-                        'User-Agent': 'Application LyricPost/1.0 (pogromca.ap@gmail.com)',
-                    },
-                });
-                const infoResult = await infoResponse.json();
-
-                if (infoResult.track) {
-                    return new Song(infoResult.track);
-                }
-            } catch (err) {
-                console.error('Failed to fetch track info for', searchTrack.name, err);
-            }
-            return null;
-        }));
-
-        return songs.filter(song => song !== null);
+        return tracks
+            .filter((track) => track.trackName)
+            .map((track) => new Song(track));
     }
 
     /**

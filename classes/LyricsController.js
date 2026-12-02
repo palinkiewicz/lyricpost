@@ -19,6 +19,8 @@ class LyricsController {
         this.songInfoName = document.querySelector('.song-info-name');
         /** @type {Element | null} */
         this.songInfoArtist = document.querySelector('.song-info-artist');
+        /** @type {HTMLAnchorElement | null} */
+        this.songInfoAppleLink = document.querySelector('.song-info-apple-link');
         /** @type {Element | null} */
         this.lyricsFab = document.querySelector('#lyrics-fab');
     }
@@ -105,6 +107,16 @@ class LyricsController {
         this.songInfoArtist.textContent = song.artists
             .map((artist) => artist.name)
             .join(', ');
+
+        if (this.songInfoAppleLink) {
+            if (song.trackViewUrl) {
+                this.songInfoAppleLink.href = song.trackViewUrl;
+                this.songInfoAppleLink.classList.remove('hidden');
+            } else {
+                this.songInfoAppleLink.removeAttribute('href');
+                this.songInfoAppleLink.classList.add('hidden');
+            }
+        }
     }
 
     /**

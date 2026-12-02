@@ -5,16 +5,21 @@ class Song {
      */
     constructor(songInfo, lyrics = null) {
         /** @type {string} */
-        this.name = songInfo.name;
+        this.name = songInfo.trackName;
 
         /** @type {number} */
-        this.durationMs = songInfo.duration ? Number(songInfo.duration) : 0;
+        this.durationMs = songInfo.trackTimeMillis ? Number(songInfo.trackTimeMillis) : 0;
 
         /** @type {Artist[]} */
-        this.artists = songInfo.artist ? [new Artist({ name: songInfo.artist.name })] : [];
+        this.artists = songInfo.artistName ? [new Artist({ name: songInfo.artistName })] : [];
 
-        /** @type {string} */
-        this.albumCoverUrl = songInfo.album?.image?.[2]?.['#text'] || songInfo.album?.image?.[1]?.['#text'] || songInfo.album?.image?.[0]?.['#text'] || null;
+        /** @type {string | null} */
+        this.albumCoverUrl = songInfo.artworkUrl100
+            ? songInfo.artworkUrl100.replace('100x100bb.jpg', '256x256bb.jpg')
+            : null;
+
+        /** @type {string | null} */
+        this.trackViewUrl = songInfo.trackViewUrl || null;
 
         /** @type {bool} */
         this.hasSyncedLyrics = lyrics?.syncedLyrics ? true : false;

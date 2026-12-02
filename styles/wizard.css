@@ -288,6 +288,18 @@
     white-space: nowrap;
 }
 
+.song-info-apple-link {
+    display: inline-block;
+    margin-top: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--primary-color);
+}
+
+.song-info-apple-link.hidden {
+    display: none;
+}
+
 .lines-selection {
     padding-top: 0.5rem;
     padding-bottom: 5rem;
