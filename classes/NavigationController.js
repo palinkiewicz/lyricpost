@@ -27,8 +27,12 @@ class NavigationController {
         if (this.lastGoBack) {
             this.lastGoBack.addEventListener('click', () => {
                 const song = this.state.selectedSong;
-                const targetScreen =
-                    song && song.lyrics !== undefined ? 3 : 2;
+                let targetScreen = 2;
+                if (song?.isCustom) {
+                    targetScreen = 1;
+                } else if (song && song.lyrics !== undefined) {
+                    targetScreen = 3;
+                }
                 this.changeScreen(targetScreen);
             });
         }

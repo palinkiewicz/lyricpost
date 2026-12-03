@@ -643,6 +643,9 @@ class SongImageController {
                 .catch((err) => {
                     console.error('Failed to load album cover', err);
                 });
+        } else {
+            coverImg?.removeAttribute('src');
+            this.renderImageBackground();
         }
     }
 
@@ -943,6 +946,15 @@ class SongImageController {
      */
     setSongLyrics(indexes) {
         if (!this.state.selectedSong) {
+            return;
+        }
+
+        if (this.state.selectedSong.isCustom) {
+            const lyrics =
+                this.state.selectedSong.lyrics
+                    ?.map((lyric) => lyric.text)
+                    ?.join('<br>') ?? '';
+            document.querySelector('.song-image > .lyrics').innerHTML = lyrics;
             return;
         }
 

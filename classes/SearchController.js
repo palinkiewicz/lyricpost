@@ -15,6 +15,8 @@ class SearchController {
         this.searchInput = document.querySelector('#song-name');
         /** @type {HTMLButtonElement | null} */
         this.searchButton = document.querySelector('#search');
+        /** @type {HTMLButtonElement | null} */
+        this.makeMyOwnButton = document.querySelector('#make-my-own');
 
         /** @type {Element | null} */
         this.cloneableSelectSong = document.querySelector(
@@ -121,6 +123,12 @@ class SearchController {
             });
         }
 
+        if (this.makeMyOwnButton) {
+            this.makeMyOwnButton.addEventListener('click', () => {
+                this.makeCustomSong();
+            });
+        }
+
         if (this.countryTrigger) {
             this.countryTrigger.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -169,19 +177,56 @@ class SearchController {
         try {
             this.state.songs = await this.fetcher.getSongInfos(name, SONGS_TO_FETCH);
 
-            this.populateSongSelection();
-            this.appShell.displayScreen(2);
+            if (this.state.songs.length === 0) {
+                const code = this.fetcher.getCountryCode();
+                const countryName =
+                    COUNTRIES.find(([c]) => c === code)?.[1] || code;
+                this.appShell.throwError(
+                    `Oops! No songs found for "${name}" in ${countryName} (${code}).`
+                );
+            } else {
+                this.populateSongSelection();
+                this.appShell.displayScreen(2);
+            }
         } catch (error) {
             console.error(error);
 
+            const code = this.fetcher.getCountryCode();
+            const countryName =
+                COUNTRIES.find(([c]) => c === code)?.[1] || code;
             this.appShell.throwError(
-                `Oops! Looks like we couldn't find any songs for \"${name}\".`
+                `Oops! Looks like we couldn't find any songs for "${name}" in ${countryName} (${code}).`
             );
         }
 
         this.appShell.hideSearching();
         this.searchInput.removeAttribute('disabled');
         this.searchButton.removeAttribute('disabled');
+    }
+
+    /**
+     * Skips search and lyrics selection and opens screen 4 with editable placeholders.
+     */
+    makeCustomSong() {
+        this.appShell.hideError();
+
+        const customSong = new Song(
+            {
+                trackName: 'Song title goes here',
+                artistName: 'Artist name goes here',
+                artworkUrl100: null,
+                trackTimeMillis: 0,
+            },
+            {
+                plainLyrics:
+                    'Type your own lyrics here!\nTo set a custom cover, just click on it.',
+            }
+        );
+        customSong.isCustom = true;
+
+        this.state.songs = [customSong];
+        this.state.selectedSongIndex = 0;
+        this.lyricsController.songImageController.displaySongImage();
     }
 
     /**

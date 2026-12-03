@@ -225,6 +225,14 @@
     transition: 200ms var(--cubic-ease-out);
 }
 
+.search-or-divider {
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--surface-text-color);
+    opacity: 0.7;
+}
+
 .search-form form>button:hover {
     cursor: pointer;
     padding: 1rem 3rem;
