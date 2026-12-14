@@ -138,21 +138,58 @@ class DataFetcher {
      * @returns {object} song lyrics object
      */
     async getSongLyrics(artistName, trackName) {
-        const response = await fetch(
-            `https://lrclib.net/api/search?q=${artistName} ${trackName}`,
-            {
-                method: 'GET',
-            }
+        // Structured search first: it matches artist and title separately, so
+        // names containing "&", "#", "+" etc. no longer derail the query.
+        let results = await this.searchLrclib({
+            track_name: trackName,
+            artist_name: artistName,
+        });
+
+        if (results.length === 0) {
+            results = await this.searchLrclib({
+                q: `${artistName} ${trackName}`,
+            });
+        }
+
+        const normalize = (value) => (value ?? '').toLowerCase().trim();
+
+        // Skip instrumental / empty entries, which have no lyrics to show.
+        const withLyrics = results.filter(
+            (data) => data.syncedLyrics || data.plainLyrics
         );
+        const titleMatches = withLyrics.filter(
+            (data) => normalize(data.trackName) === normalize(trackName)
+        );
+        const fullMatches = titleMatches.filter(
+            (data) => normalize(data.artistName) === normalize(artistName)
+        );
+        const candidates =
+            [fullMatches, titleMatches].find((list) => list.length > 0) ??
+            withLyrics;
+
+        return (
+            candidates.find((data) => data.syncedLyrics) ??
+            candidates[0] ??
+            null
+        );
+    }
+
+    /**
+     * Calls lrclib's search endpoint with properly encoded query parameters.
+     *
+     * @private
+     * @param {Record<string, string>} params
+     * @returns {Promise<object[]>}
+     */
+    async searchLrclib(params) {
+        const query = new URLSearchParams(params).toString();
+        const response = await fetch(`https://lrclib.net/api/search?${query}`);
+
+        if (!response.ok) {
+            throw new Error(`lrclib search failed: ${response.status}`);
+        }
 
         const result = await response.json();
-
-        const filteredResult = result.filter(
-            (data) =>
-                data.trackName.toLowerCase().trim() ===
-                trackName.toLowerCase().trim()
-        );
-
-        return filteredResult[0] ?? result[0] ?? null;
+        return Array.isArray(result) ? result : [];
     }
 }
