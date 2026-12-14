@@ -247,15 +247,16 @@
 /* Screen 2: Song selection */
 .search-results .song-selection {
     display: flex;
-    justify-content: space-between;
-    row-gap: 1.5rem;
+    justify-content: center;
+    gap: 1.5rem;
+    width: 100%;
     max-width: 50rem;
     padding: 0 1.5rem;
     flex-wrap: wrap;
 }
 
 .select-song {
-    width: 31%;
+    width: calc((100% - 3rem) / 3);
     padding: 1rem;
     background-color: var(--surface-light-color);
     border-radius: 0.5rem;
@@ -270,8 +271,12 @@
 }
 
 @media screen and (max-width: 450px) {
+    .search-results .song-selection {
+        gap: 1rem;
+    }
+
     .select-song {
-        width: 45%;
+        width: calc((100% - 1rem) / 2);
     }
 }
 
@@ -717,11 +722,6 @@
     cursor: pointer;
 }
 
-@media screen and (max-width: 450px) {
-    .select-song {
-        width: 47%;
-    }
-}
 
 .select-container {
     display: flex;
